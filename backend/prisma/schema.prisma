@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String       @id @default(uuid())
+  firstName         String
+  lastName          String
+  email             String       @unique
+  phone             String       @unique
+  password          String
+  dateOfBirth       DateTime?
+  gender            String?
+  isEmailVerified   Boolean      @default(false)
+  isPhoneVerified   Boolean      @default(false)
+  isKycVerified     Boolean      @default(false)
+  idType            String?
+  idNumber          String?
+  profilePictureUrl String?
+  language          String       @default("fr")
+  twoFactorEnabled  Boolean      @default(false)
+  status            String       @default("active")
+  referralCode      String?      @unique
+  referredBy        String?
+  lastLoginAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  account           Account?
+  bankAccounts      BankAccount[]
+  bankCards         BankCard[]
+  transactions      Transaction[]
+  savingsGoals      SavingsGoal[]
+  safelocks         Safelock[]
+  investments       Investment[]
+}
+
+model Account {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id])
+  accountNumber    String   @unique
+  availableBalance Float    @default(0)
+  totalBalance     Float    @default(0)
+  currency         String   @default("XOF")
+  isActive         Boolean  @default(true)
+  dailyLimit       Float    @default(500000)
+  monthlyLimit     Float    @default(2000000)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model BankAccount {
+  id                  String   @id @default(uuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id])
+  bankName            String
+  accountName         String
+  accountNumber       String
+  maskedAccountNumber String
+  bankLogo            String
+  isVerified          Boolean  @default(false)
+  isDefault           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+}
+
+model BankCard {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  cardNumber      String
+  maskedNumber    String
+  cardHolderName  String
+  expiryDate      String
+  cvv             String?
+  network         String   @default("visa")
+  type            String   @default("virtual")
+  isActive        Boolean  @default(true)
+  balance         Float    @default(0)
+  monthlyLimit    Float    @default(1000000)
+  createdAt       DateTime @default(now())
+}
+
+model Transaction {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  type          String   // deposit, withdrawal, transfer, etc.
+  amount        Float
+  fee           Float    @default(0)
+  currency      String   @default("XOF")
+  status        String   // pending, completed, failed
+  description   String?
+  reference     String   @unique
+  category      String?
+  paymentMethod String?
+  createdAt     DateTime @default(now())
+}
+
+model SavingsGoal {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  title          String
+  targetAmount   Float
+  currentAmount  Float    @default(0)
+  category       String
+  deadline       DateTime?
+  status         String   @default("active")
+  isAutoSave     Boolean  @default(false)
+  autoSaveAmount Float?
+  autoSaveFrequency String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Safelock {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  title         String
+  amount        Float
+  interestRate  Float
+  startDate     DateTime
+  endDate       DateTime
+  status        String   @default("locked")
+  createdAt     DateTime @default(now())
+}
+
+model InvestmentProject {
+  id              String   @id @default(uuid())
+  title           String
+  description     String
+  category        String
+  targetAmount    Float
+  raisedAmount    Float    @default(0)
+  expectedReturn  Float
+  durationMonths  Int
+  riskLevel       String
+  minInvestment   Float
+  maxInvestment   Float
+  status          String   @default("funding")
+  imageUrl        String?
+  createdAt       DateTime @default(now())
+  
+  investments     Investment[]
+}
+
+model Investment {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id])
+  projectId   String
+  project     InvestmentProject @relation(fields: [projectId], references: [id])
+  amount      Float
+  status      String            @default("active")
+  expectedReturn Float
+  returnDate  DateTime
+  createdAt   DateTime          @default(now())
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String
+  title       String
+  message     String
+  type        String
+  isRead      Boolean  @default(false)
+  actionUrl   String?
+  createdAt   DateTime @default(now())
+}
